@@ -15,6 +15,7 @@
  */
 
 import env from "./env.schema";
+import { normalizeDatabaseUrl } from "./databaseUrl";
 
 /** 数据库类型枚举 */
 export type DbType = "mysql" | "sqlite";
@@ -69,7 +70,7 @@ export function parseMysqlUrl(rawUrl: string): MysqlConfig {
 
 /** 当前数据库类型（默认 sqlite，开箱即用） */
 const dbType = env.DB_TYPE as DbType;
-const rawUrl = env.DATABASE_URL.trim();
+const rawUrl = normalizeDatabaseUrl(env.DATABASE_URL.trim(), dbType);
 
 if (dbType === "sqlite" && !rawUrl.startsWith("file:")) {
   throw new Error("DB_TYPE=sqlite 时 DATABASE_URL 必须是 file: 开头的 SQLite 连接串");
