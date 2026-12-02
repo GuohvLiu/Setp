@@ -4,11 +4,10 @@
 // 设计约定：
 // 1. 字段 camelCase，通过 @map 映射数据库 snake_case 列
 // 2. 数据库二态：sqlite（默认，零配置）/ mysql（生产）
-//    ★ Prisma 7 新架构（Driver Adapters）：
+//    ★ Prisma 6.17（Driver Adapters）：
 //      - 本文件是 SQLite 模型源，mysql 一份由 scripts/db/sync-schema.cjs 生成
-//      - schema 不写 url，连接串只在 prisma.config.ts 与 src/db/prisma.ts
-//      - 切库只改 .env 的 DB_TYPE 与 DATABASE_URL，CLI 自动选择对应
-//        schema / migrations 目录，不需要手改 provider
+//      - schema 通过 DATABASE_URL 读取连接串，CLI 仍按 DB_TYPE 选择 schema
+//      - 切库只改 .env 的 DB_TYPE 与 DATABASE_URL，不需要手改 provider
 // 3. 权限模型：完整 RBAC（用户-角色-菜单/权限点-按钮），
 //    通过 user_roles / role_menus 关联，User 无冗余 role 字段
 // ============================================================
@@ -19,6 +18,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 // ---------------- 用户表 ----------------

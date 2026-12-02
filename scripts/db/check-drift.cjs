@@ -15,10 +15,16 @@ require("dotenv-expand").expand(require("dotenv").config());
 const dbType = process.env.DB_TYPE === "mysql" ? "mysql" : "sqlite";
 const schema = dbType === "mysql" ? "prisma/schema.mysql.prisma" : "prisma/schema.prisma";
 const prismaCli = path.resolve(__dirname, "..", "..", "node_modules", "prisma", "build", "index.js");
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  console.error("[db:drift] 缺少 DATABASE_URL");
+  process.exit(1);
+}
 
 const result = spawnSync(
   process.execPath,
-  [prismaCli, "migrate", "diff", "--from-config-datasource", "--to-schema", schema, "--exit-code"],
+  [prismaCli, "migrate", "diff", "--from-schema-datasource", schema, "--to-schema-datamodel", schema, "--exit-code"],
   { stdio: "inherit" }
 );
 

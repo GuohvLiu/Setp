@@ -27,7 +27,7 @@ function fakeReq(extra: Record<string, unknown> = {}) {
 
 function prismaError(code: string, meta?: Record<string, unknown>) {
   const err = Object.create(Prisma.PrismaClientKnownRequestError.prototype) as Prisma.PrismaClientKnownRequestError;
-  Object.assign(err, { name: "PrismaClientKnownRequestError", message: code, code, meta, clientVersion: "7.10.0" });
+  Object.assign(err, { name: "PrismaClientKnownRequestError", message: code, code, meta, clientVersion: "6.17.0" });
   return err;
 }
 

@@ -22,7 +22,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaBetterSQLite3 } from "@prisma/adapter-better-sqlite3";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
 import dotenvExpand from "dotenv-expand";
@@ -36,13 +36,15 @@ import {
   TEMPLATE_SUPER_ADMIN_PASSWORD
 } from "../src/constants/password";
 import { CONFIG_REGISTRY, getEnvFallback } from "../src/config/config.registry";
+import { normalizeDatabaseUrl } from "../src/config/databaseUrl";
 import { sealSecret } from "../src/utils/secretBox";
 
 // 加载 .env（seed 脚本独立运行，需要自行加载环境变量）
 dotenvExpand.expand(dotenv.config({ path: path.resolve(process.cwd(), ".env") }));
 
-// Prisma 7 新架构：按 DB_TYPE 选择 Driver Adapter 创建客户端
+// Prisma 6.17：按 DB_TYPE 选择 Driver Adapter 创建客户端
 const dbType = (process.env.DB_TYPE || "sqlite") as "mysql" | "sqlite";
+const databaseUrl = normalizeDatabaseUrl(process.env.DATABASE_URL || "file:./data/app.db", dbType);
 
 // 从连接串解析 MySQL 各字段（seed 独立运行，不依赖 src/config）
 function parseMysqlUrl(url: string) {
@@ -54,7 +56,7 @@ function parseMysqlUrl(url: string) {
 const adapter =
   dbType === "mysql"
     ? (() => {
-        const mysql = parseMysqlUrl(process.env.DATABASE_URL!);
+        const mysql = parseMysqlUrl(databaseUrl);
         return new PrismaMariaDb({
           host: mysql.host,
           port: mysql.port,
@@ -64,7 +66,7 @@ const adapter =
           connectionLimit: 10
         });
       })()
-    : new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! });
+    : new PrismaBetterSQLite3({ url: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 
 /** RBAC：内置角色定义（code 来自 constants/role.ts 的 ROLE 常量） */

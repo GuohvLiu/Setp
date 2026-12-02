@@ -26,7 +26,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-RUN apk add --no-cache libstdc++ \
+RUN apk add --no-cache libstdc++ openssl \
   && addgroup -S setp \
   && adduser -S setp -G setp
 
