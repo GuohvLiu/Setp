@@ -8,6 +8,8 @@ node_modules/
 
 # 构建产物
 dist/
+dist-worker/
+.wrangler/
 
 # 生成物（由 tsoa / prisma 生成，不随源码提交）
 src/routes/routes.ts

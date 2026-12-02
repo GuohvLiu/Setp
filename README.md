@@ -19,6 +19,23 @@
 
 > 只想学习或评估模板时，可以直接 clone 本仓库；要开始自己的项目时，再用 **Use this template**。
 
+## 运行模式
+
+`RUNMODE` 用来区分正式服务和边缘测试环境，默认值为 `node`，现有启动方式不需要改动。
+
+- `RUNMODE=node`：正式 Node 服务，加载现有 Express 应用、Prisma 和全部业务模块。
+- `RUNMODE=mocks`：仅供 `worker/` 目录下的边缘测试 Worker 使用；`node dist/app.js` 会直接拒绝启动，避免测试模式误入正式服务。
+
+当前 Worker 只提供 `/live`、`/ready` 两个探针，不连接数据库、不加载业务路由，也不作为正式后端部署。
+
+本地验证：
+
+```bash
+npm run worker:check
+npm run worker:dev
+# http://localhost:8787/live
+```
+
 ## 快速开始
 
 > 环境要求：Node.js >= 20.19.0，推荐 Node 24 LTS；安装依赖与运行服务必须使用同一个 Node 版本，否则 `better-sqlite3` 会报 `NODE_MODULE_VERSION` 不匹配。SQLite 方式无需额外数据库，MySQL 方式需要 MySQL 8.0+ 或 MariaDB 10.6+。
