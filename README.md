@@ -55,9 +55,9 @@ npm start
 
 默认管理员 `admin / 123456`，超级管理员 `superAdmin / superAdmin123456@`；正式部署前必须通过 `.env` 或 Compose 环境变量替换。
 
-> 迁移或复制项目时只复制源码与 `package*.json`，不要复制 `node_modules`。Windows 下旧目录里的锁定文件会让 `npm install` 清理阶段报 `EPERM`；到新目录后重新执行 `npm install` 即可。
+> 迁移或复制项目时只复制源码与 `package*.json`，不要复制 `node_modules`。Windows 下旧目录里的锁定文件会让 `npm ci` 清理阶段报 `EPERM`；到新目录后重新执行 `npm ci` 即可。
 >
->  若安装失败，请`Remove-Item -Recurse -Force node_modules`然后`npm install better-sqlite3 --sqlite3_binary_host_mirror=https://github.com/WiseLibs/better-sqlite3/releases/download`
+> `better-sqlite3` 安装失败时先确认预编译包下载，不要直接让 node-gyp 源码编译；镜像配置见下方“better-sqlite3 预编译包”。
 
 **方式二：本机 MySQL**
 
@@ -77,24 +77,6 @@ Compose 需要 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET`、`CONFIG
 
 `better-sqlite3` 在 Alpine 上无预编译包时会回退源码编译。默认从 `nodejs.org` 下载 Node 头文件；国内网络可在 `.env.docker` 增加 `NODE_DIST_URL=https://npmmirror.com/mirrors/node`，Compose 会把它作为构建参数传入。
 
-本机安装时，请确保安装依赖与启动服务使用同一个 Node 版本；Node 20 / 22 / 24 会下载对应 ABI 的 `better-sqlite3` 预编译包，不需要本机安装 Visual Studio C++。
-
-国内网络如需加速 `better-sqlite3` 预编译包下载，可在安装前临时设置环境变量（不要写进 `.npmrc`，npm 11 会对未知配置项报警）：
-
-```powershell
-$env:npm_config_better_sqlite3_binary_host = "https://registry.npmmirror.com/-/binary/better-sqlite3"
-npm ci
-```
-
-macOS / Linux：
-
-```bash
-export npm_config_better_sqlite3_binary_host=https://registry.npmmirror.com/-/binary/better-sqlite3
-npm ci
-```
-
-海外网络可直接 `npm ci`，默认从 GitHub Release 下载。
-
 ```bash
 cp .env.example .env.docker   # 只改 Docker 必填项：MYSQL_*、JWT_SECRET、CONFIG_SECRET_KEY、ADMIN_*
 docker compose --env-file .env.docker up -d --build
@@ -105,11 +87,45 @@ curl -fsS http://localhost:3000/ready
 
 > 首次运行没有 `.env` 时，`npm run db:rebuild` 会自动按 SQLite 零配置生成；需要 MySQL 时，先从 `.env.example` 复制 `.env` 并配置 `DATABASE_URL`，再执行重建。
 
+### sqlite3
+
+本机安装时，请确保安装依赖与启动服务使用同一个 Node 版本；Node 20 / 22 / 24 会下载对应 ABI 的 `better-sqlite3` 预编译包，不需要本机安装 Visual Studio C++。
+
+如果 `npm ci` 卡在 `better-sqlite3`，日志出现 `prebuild-install warn install aborted`，说明 GitHub Releases 的预编译包没有下载下来，随后回退到 `node-gyp` 源码编译；本机没有 Visual Studio 的“使用 C++ 的桌面开发”工作负载时会直接失败。
+
+国内网络建议把镜像写进用户环境变量。npm 10 / 11 不接受未知配置项，`npm config set better_sqlite3_binary_host` 会报 `not a valid npm option`，所以不要写进项目 `.npmrc`，也不要提交到仓库。
+
+Windows PowerShell，写入当前用户（重开终端后生效）：
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+  'npm_config_better_sqlite3_binary_host',
+  'https://registry.npmmirror.com/-/binary/better-sqlite3',
+  'User'
+)
+```
+
+确认并重新安装：
+
+```powershell
+[Environment]::GetEnvironmentVariable('npm_config_better_sqlite3_binary_host', 'User')
+Remove-Item -Recurse -Force node_modules
+npm ci
+```
+
+macOS / Linux 写入 `~/.zshrc` 或 `~/.bashrc`：
+
+```bash
+export npm_config_better_sqlite3_binary_host=https://registry.npmmirror.com/-/binary/better-sqlite3
+```
+
+重新打开终端后执行 `npm ci`。海外网络可以直接 `npm ci`，默认从 GitHub Release 下载；只有预编译包和镜像都不可用时，才需要安装 Visual Studio Build Tools 和 Python 3.12 后走源码编译。
+
 ## 数据内容
 
 Setp 后端匹配 V3TM 前端，数据库内字段采用国际化配置字段，在实际使用时，需要修改种子数据内容。
 
-## 工程化命令
+## 工程命令
 
 | 命令 | 作用 |
 | --- | --- |
@@ -131,7 +147,7 @@ Setp 后端匹配 V3TM 前端，数据库内字段采用国际化配置字段，
 
 完整命令见上表；接口契约见下方“接口契约”；贡献流程与安全策略见 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`SECURITY.md`](SECURITY.md)；文档索引见 [`docs/README.md`](docs/README.md)。
 
-## 新增与增强能力（0.8.5）
+## 增强能力
 
 | 领域 | 能力 | 状态 |
 | --- | --- | --- |
@@ -184,6 +200,6 @@ CI 配置见 `.github/workflows/ci.yml`，运行结果以 Actions 记录为准�
 - 默认账号只在首次 seed 时创建；已有库重复执行 seed 不会覆盖已有账号的用户名和密码。
 - 未修改默认口令直接上线，等同于公开后台入口；这是模板默认值，不是安全承诺。
 
-## 许可证
+## 许可证明
 
 本项目使用 MIT License，详见 [LICENSE](LICENSE)。
