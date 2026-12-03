@@ -4,7 +4,7 @@
 
 文档：[贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [变更记录](CHANGELOG.md) · [接口契约](#接口契约)
 
-[![CI](https://github.com/GuohvLiu/Setp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GuohvLiu/Setp/actions/workflows/ci.yml)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%3E%3D20.19-339933)](package.json)
+[![CI](https://github.com/GooHvLiu/Setp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GooHvLiu/Setp/actions/workflows/ci.yml)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%3E%3D20.19-339933)](package.json)
 
 ## 使用模板
 
@@ -18,82 +18,6 @@
 6. 保留 `LICENSE` 中的 MIT 许可与版权声明；修改或再分发时按 MIT 要求保留原声明。
 
 > 只想学习或评估模板时，可以直接 clone 本仓库；要开始自己的项目时，再用 **Use this template**。
-
-## 运行模式
-
-`RUNMODE` 用来区分正式服务和边缘测试环境，默认值为 `node`，现有启动方式不需要改动。
-
-- `RUNMODE=node`：正式 Node 服务，加载现有 Express 应用、Prisma 和全部业务模块。
-- `RUNMODE=mocks`：仅供 `worker/` 目录下的边缘测试 Worker 使用；`node dist/app.js` 会直接拒绝启动，避免测试模式误入正式服务。
-
-Worker 只支持 MySQL，不把 SQLite 放进 Workers。当前提供 `/live`、`/ready` 两个探针，以及固定测试账号的登录、profile、refresh、logout；`/live` 不碰数据库，`/ready` 通过 TiDB Cloud 适配器执行 `SELECT 1`，未配置 `DATABASE_URL` 时返回 `503 DATABASE_NOT_CONFIGURED`。业务路由仍只由 Node 正式服务提供，Worker 不是正式后端。
-
-Worker 使用独立的 Prisma schema 产物，生成在 `worker/.generated/`，不会覆盖 Node 侧正在使用的 Prisma Client。模型仍然只维护 `prisma/schema.prisma` 一份。
-
-本地验证：
-
-```bash
-npm run worker:check
-npm run worker:build
-npm run worker:dev -- --port 8787
-# http://localhost:8787/live
-# http://localhost:8787/ready （需要 worker/.dev.vars 里的 DATABASE_URL）
-```
-
-本地把 TiDB Cloud Starter 连接串放进 `worker/.dev.vars`（该文件不提交）：
-
-```dotenv
-DATABASE_URL="mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict"
-```
-
-部署前写入 Cloudflare secret，不要把连接串和密钥放进 `wrangler.toml`：
-
-```bash
-npx wrangler secret put DATABASE_URL --config worker/wrangler.toml
-npx wrangler secret put JWT_SECRET --config worker/wrangler.toml
-npm run worker:deploy
-```
-
-数据库迁移和 seed 仍在本地或 CI 用 Node/TCP 执行，Worker 运行时不跑迁移。
-
-### 边缘测试账号（仅 RUNMODE=mocks）
-
-Worker 的认证闭环只认下面两个固定账号，账号落在独立测试库 `setp_edge`，不进入 Node 正式 seed。首次使用或重建测试库后执行：
-
-```bash
-node scripts/edge/seed-edge-users.cjs
-```
-
-| 用户名 | 密码 | 角色 | 权限 |
-| --- | --- | --- | --- |
-| `edgeAdmin` | `EdgeAdmin@2026` | `admin` | 28 项 |
-| `edgeSuperAdmin` | `EdgeSuper@2026` | `superAdmin` | 65 项 |
-
-`edgeSuperAdmin` 额外受 `EDGE_ALLOW_SUPER` 控制，`worker/wrangler.toml` 默认已设为 `true`；把它改成 `false` 后，超级测试账号会被拒绝登录。`/api/v1/auth/login` 只校验账号和密码，不校验图形验证码；`/api/v1/captcha` 返回固定验证码 `1234`，供前端联调。
-
-这两个账号只用于 `setp_edge` 测试库，不要复用正式环境的管理员密码，也不要把测试库指向正式数据。
-
-### 边缘只读接口（仅 RUNMODE=mocks）
-
-Worker 目前只注册查询类接口，新增、修改、删除仍走 Node 正式服务：
-
-| 接口 | 说明 |
-| --- | --- |
-| `GET /api/v1/config/public`、`GET /api/v1/config/all` | 公开配置、登录后配置 |
-| `GET /api/v1/dict/type/{typeCode}`、`GET /api/v1/dict/all` | 字典项、全部字典 |
-| `GET /api/v1/dict/admin/types`、`GET /api/v1/dict/admin/data` | 管理端字典分页 |
-| `GET /api/v1/user/list`、`GET /api/v1/user/{id}` | 用户列表、详情 |
-| `GET /api/v1/role/list`、`GET /api/v1/role/{id}` | 角色列表、详情 |
-| `GET /api/v1/menu/tree`、`GET /api/v1/menu/list`、`GET /api/v1/menu/deleted` | 当前菜单树、全量菜单、回收站 |
-| `GET /api/v1/dashboard/trend` | 近七日操作趋势 |
-| `GET /api/v1/notification/list`、`GET /api/v1/notification/unread-count` | 通知列表、未读数 |
-| `POST /api/v1/notification/read/{id}`、`POST /api/v1/notification/read-all` | 标记已读 |
-
-`help`、`mail`、`upload`、`PDF`、`opsTask` 和完整健康检查没有注册，访问时统一返回 404。
-
-### 运行时限制
-
-Worker 通过 Prisma WASM 访问 TiDB，Prisma 首次查询和冷 isolate 会出现 40–190ms 的 CPU 尖峰，免费版单请求 10ms 的限制不满足。这个测试 Worker 需要 Workers Paid，或把数据库查询移回 Node；静态资源、探针和轻量登录请求通常低于 1ms。
 
 ## 快速开始
 
@@ -114,9 +38,9 @@ npm start
 
 默认管理员 `admin / 123456`，超级管理员 `superAdmin / superAdmin123456@`；正式部署前必须通过 `.env` 或 Compose 环境变量替换。
 
-> 迁移或复制项目时只复制源码与 `package*.json`，不要复制 `node_modules`。Windows 下旧目录里的锁定文件会让 `npm ci` 清理阶段报 `EPERM`；到新目录后重新执行 `npm ci` 即可。
+> 迁移或复制项目时只复制源码与 `package*.json`，不要复制 `node_modules`。Windows 下旧目录里的锁定文件会让 `npm install` 清理阶段报 `EPERM`；到新目录后重新执行 `npm install` 即可。
 >
-> `better-sqlite3` 安装失败时先确认预编译包下载，不要直接让 node-gyp 源码编译；镜像配置见下方“better-sqlite3 预编译包”。
+>  若安装失败，请`Remove-Item -Recurse -Force node_modules`然后`npm install better-sqlite3 --sqlite3_binary_host_mirror=https://github.com/WiseLibs/better-sqlite3/releases/download`
 
 **方式二：本机 MySQL**
 
@@ -136,6 +60,24 @@ Compose 需要 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET`、`CONFIG
 
 `better-sqlite3` 在 Alpine 上无预编译包时会回退源码编译。默认从 `nodejs.org` 下载 Node 头文件；国内网络可在 `.env.docker` 增加 `NODE_DIST_URL=https://npmmirror.com/mirrors/node`，Compose 会把它作为构建参数传入。
 
+本机安装时，请确保安装依赖与启动服务使用同一个 Node 版本；Node 20 / 22 / 24 会下载对应 ABI 的 `better-sqlite3` 预编译包，不需要本机安装 Visual Studio C++。
+
+国内网络如需加速 `better-sqlite3` 预编译包下载，可在安装前临时设置环境变量（不要写进 `.npmrc`，npm 11 会对未知配置项报警）：
+
+```powershell
+$env:npm_config_better_sqlite3_binary_host = "https://registry.npmmirror.com/-/binary/better-sqlite3"
+npm ci
+```
+
+macOS / Linux：
+
+```bash
+export npm_config_better_sqlite3_binary_host=https://registry.npmmirror.com/-/binary/better-sqlite3
+npm ci
+```
+
+海外网络可直接 `npm ci`，默认从 GitHub Release 下载。
+
 ```bash
 cp .env.example .env.docker   # 只改 Docker 必填项：MYSQL_*、JWT_SECRET、CONFIG_SECRET_KEY、ADMIN_*
 docker compose --env-file .env.docker up -d --build
@@ -146,45 +88,11 @@ curl -fsS http://localhost:3000/ready
 
 > 首次运行没有 `.env` 时，`npm run db:rebuild` 会自动按 SQLite 零配置生成；需要 MySQL 时，先从 `.env.example` 复制 `.env` 并配置 `DATABASE_URL`，再执行重建。
 
-### sqlite3
-
-本机安装时，请确保安装依赖与启动服务使用同一个 Node 版本；Node 20 / 22 / 24 会下载对应 ABI 的 `better-sqlite3` 预编译包，不需要本机安装 Visual Studio C++。
-
-如果 `npm ci` 卡在 `better-sqlite3`，日志出现 `prebuild-install warn install aborted`，说明 GitHub Releases 的预编译包没有下载下来，随后回退到 `node-gyp` 源码编译；本机没有 Visual Studio 的“使用 C++ 的桌面开发”工作负载时会直接失败。
-
-国内网络建议把镜像写进用户环境变量。npm 10 / 11 不接受未知配置项，`npm config set better_sqlite3_binary_host` 会报 `not a valid npm option`，所以不要写进项目 `.npmrc`，也不要提交到仓库。
-
-Windows PowerShell，写入当前用户（重开终端后生效）：
-
-```powershell
-[Environment]::SetEnvironmentVariable(
-  'npm_config_better_sqlite3_binary_host',
-  'https://registry.npmmirror.com/-/binary/better-sqlite3',
-  'User'
-)
-```
-
-确认并重新安装：
-
-```powershell
-[Environment]::GetEnvironmentVariable('npm_config_better_sqlite3_binary_host', 'User')
-Remove-Item -Recurse -Force node_modules
-npm ci
-```
-
-macOS / Linux 写入 `~/.zshrc` 或 `~/.bashrc`：
-
-```bash
-export npm_config_better_sqlite3_binary_host=https://registry.npmmirror.com/-/binary/better-sqlite3
-```
-
-重新打开终端后执行 `npm ci`。海外网络可以直接 `npm ci`，默认从 GitHub Release 下载；只有预编译包和镜像都不可用时，才需要安装 Visual Studio Build Tools 和 Python 3.12 后走源码编译。
-
 ## 数据内容
 
 Setp 后端匹配 V3TM 前端，数据库内字段采用国际化配置字段，在实际使用时，需要修改种子数据内容。
 
-## 工程命令
+## 工程化命令
 
 | 命令 | 作用 |
 | --- | --- |
@@ -206,7 +114,7 @@ Setp 后端匹配 V3TM 前端，数据库内字段采用国际化配置字段，
 
 完整命令见上表；接口契约见下方“接口契约”；贡献流程与安全策略见 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`SECURITY.md`](SECURITY.md)；文档索引见 [`docs/README.md`](docs/README.md)。
 
-## 增强能力
+## 新增与增强能力（0.8.5）
 
 | 领域 | 能力 | 状态 |
 | --- | --- | --- |
@@ -259,6 +167,6 @@ CI 配置见 `.github/workflows/ci.yml`，运行结果以 Actions 记录为准�
 - 默认账号只在首次 seed 时创建；已有库重复执行 seed 不会覆盖已有账号的用户名和密码。
 - 未修改默认口令直接上线，等同于公开后台入口；这是模板默认值，不是安全承诺。
 
-## 许可证明
+## 许可证
 
 本项目使用 MIT License，详见 [LICENSE](LICENSE)。

@@ -17,7 +17,7 @@ function runDiff(schemaFile, dbType, databaseUrl) {
     "migrate",
     "diff",
     "--from-empty",
-    "--to-schema-datamodel",
+    "--to-schema",
     schemaFile,
     "--script"
   ];

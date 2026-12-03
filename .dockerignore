@@ -1,9 +1,5 @@
 node_modules/
 dist/
-dist-worker/
-worker/.generated/
-worker/.dev.vars
-.wrangler/
 coverage/
 data/
 logs/
