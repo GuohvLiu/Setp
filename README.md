@@ -73,6 +73,28 @@ node scripts/edge/seed-edge-users.cjs
 
 这两个账号只用于 `setp_edge` 测试库，不要复用正式环境的管理员密码，也不要把测试库指向正式数据。
 
+### 边缘只读接口（仅 RUNMODE=mocks）
+
+Worker 目前只注册查询类接口，新增、修改、删除仍走 Node 正式服务：
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/v1/config/public`、`GET /api/v1/config/all` | 公开配置、登录后配置 |
+| `GET /api/v1/dict/type/{typeCode}`、`GET /api/v1/dict/all` | 字典项、全部字典 |
+| `GET /api/v1/dict/admin/types`、`GET /api/v1/dict/admin/data` | 管理端字典分页 |
+| `GET /api/v1/user/list`、`GET /api/v1/user/{id}` | 用户列表、详情 |
+| `GET /api/v1/role/list`、`GET /api/v1/role/{id}` | 角色列表、详情 |
+| `GET /api/v1/menu/tree`、`GET /api/v1/menu/list`、`GET /api/v1/menu/deleted` | 当前菜单树、全量菜单、回收站 |
+| `GET /api/v1/dashboard/trend` | 近七日操作趋势 |
+| `GET /api/v1/notification/list`、`GET /api/v1/notification/unread-count` | 通知列表、未读数 |
+| `POST /api/v1/notification/read/{id}`、`POST /api/v1/notification/read-all` | 标记已读 |
+
+`help`、`mail`、`upload`、`PDF`、`opsTask` 和完整健康检查没有注册，访问时统一返回 404。
+
+### 运行时限制
+
+Worker 通过 Prisma WASM 访问 TiDB，Prisma 首次查询和冷 isolate 会出现 40–190ms 的 CPU 尖峰，免费版单请求 10ms 的限制不满足。这个测试 Worker 需要 Workers Paid，或把数据库查询移回 Node；静态资源、探针和轻量登录请求通常低于 1ms。
+
 ## 快速开始
 
 > 环境要求：Node.js >= 20.19.0，推荐 Node 24 LTS；安装依赖与运行服务必须使用同一个 Node 版本，否则 `better-sqlite3` 会报 `NODE_MODULE_VERSION` 不匹配。SQLite 方式无需额外数据库，MySQL 方式需要 MySQL 8.0+ 或 MariaDB 10.6+。

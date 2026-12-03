@@ -9,6 +9,8 @@ import { probeEdgeDatabase } from "./db/prisma";
 import type { EdgeEnv } from "./env";
 import { AuthError, captcha, login, logout, profile, refresh } from "./auth/mock-login";
 import { fail, json, ok, preflight } from "./http";
+import { withEdgeRouteLog } from "./middleware/logging";
+import { handleEdgeRoutes } from "./routes/edgeRoutes";
 
 const worker = {
   async fetch(request: Request, env: EdgeEnv): Promise<Response> {
@@ -77,6 +79,9 @@ const worker = {
         await logout(request, env);
         return ok(null, "LOGOUT_SUCCESS");
       }
+
+      const edgeResponse = await withEdgeRouteLog(request, route, () => handleEdgeRoutes(request, env, route));
+      if (edgeResponse) return edgeResponse;
 
       return fail(404, 10404, "NOT_FOUND");
     } catch (error) {
