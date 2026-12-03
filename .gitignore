@@ -10,6 +10,8 @@ node_modules/
 dist/
 dist-worker/
 .wrangler/
+worker/.generated/
+worker/.dev.vars
 
 # 生成物（由 tsoa / prisma 生成，不随源码提交）
 src/routes/routes.ts

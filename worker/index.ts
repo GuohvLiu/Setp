@@ -1,12 +1,15 @@
 /**
  * Setp 边缘测试 Worker
  *
- * 这一版只提供存活探针，用来确认 Worker 能独立构建和运行；
- * 不接数据库、不加载业务路由，也不参与正式 Node 服务。
+ * 这一版提供存活探针和 MySQL 就绪探针，用来确认 Worker 能独立构建、运行，
+ * 并通过 TiDB Cloud 访问独立测试库；不加载业务路由，也不参与正式 Node 服务。
  */
+
+import { probeEdgeDatabase } from "./db/prisma";
 
 type Env = {
   RUNMODE?: string;
+  DATABASE_URL?: string;
 };
 
 const JSON_HEADERS = {
@@ -50,11 +53,28 @@ const worker = {
     }
 
     if (pathname === "/ready") {
+      const probe = await probeEdgeDatabase(env);
+
+      if (!probe.ok) {
+        const notConfigured = probe.reason === "not_configured";
+        return json(503, {
+          status: "fail",
+          mode: "mocks",
+          probe: "ready",
+          scope: "mysql",
+          code: notConfigured ? "DATABASE_NOT_CONFIGURED" : "DATABASE_UNAVAILABLE",
+          msg: notConfigured ? "未配置 DATABASE_URL" : "测试库连接失败",
+          durationMs: probe.durationMs,
+        });
+      }
+
       return json(200, {
         status: "ok",
         mode: "mocks",
         probe: "ready",
-        scope: "runtime-only",
+        scope: "mysql",
+        database: "ok",
+        durationMs: probe.durationMs,
       });
     }
 

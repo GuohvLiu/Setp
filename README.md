@@ -26,15 +26,34 @@
 - `RUNMODE=node`：正式 Node 服务，加载现有 Express 应用、Prisma 和全部业务模块。
 - `RUNMODE=mocks`：仅供 `worker/` 目录下的边缘测试 Worker 使用；`node dist/app.js` 会直接拒绝启动，避免测试模式误入正式服务。
 
-当前 Worker 只提供 `/live`、`/ready` 两个探针，不连接数据库、不加载业务路由，也不作为正式后端部署。
+Worker 只支持 MySQL，不把 SQLite 放进 Workers。当前提供 `/live`、`/ready` 两个探针：`/live` 不碰数据库，`/ready` 通过 TiDB Cloud 适配器执行 `SELECT 1`，未配置 `DATABASE_URL` 时返回 `503 DATABASE_NOT_CONFIGURED`。Worker 不加载业务路由，也不作为正式后端部署。
+
+Worker 使用独立的 Prisma schema 产物，生成在 `worker/.generated/`，不会覆盖 Node 侧正在使用的 Prisma Client。模型仍然只维护 `prisma/schema.prisma` 一份。
 
 本地验证：
 
 ```bash
 npm run worker:check
-npm run worker:dev
+npm run worker:build
+npm run worker:dev -- --port 8787
 # http://localhost:8787/live
+# http://localhost:8787/ready （需要 worker/.dev.vars 里的 DATABASE_URL）
 ```
+
+本地把 TiDB Cloud Starter 连接串放进 `worker/.dev.vars`（该文件不提交）：
+
+```dotenv
+DATABASE_URL="mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict"
+```
+
+部署前写入 Cloudflare secret，不要把连接串放进 `wrangler.toml`：
+
+```bash
+npx wrangler secret put DATABASE_URL --config worker/wrangler.toml
+npm run worker:deploy
+```
+
+数据库迁移和 seed 仍在本地或 CI 用 Node/TCP 执行，Worker 运行时不跑迁移。
 
 ## 快速开始
 
