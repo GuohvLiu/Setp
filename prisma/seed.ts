@@ -374,7 +374,7 @@ const BUILTIN_MENUS: BuiltinMenu[] = [
     parentMockId: 7,
     name: "menu.menu.about.githubPage",
     type: "MENU",
-    path: "https://github.com/goohv",
+    path: "https://github.com/GuohvLiu",
     component: "",
     icon: "",
     menu_group: "",

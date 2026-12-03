@@ -4,7 +4,7 @@
 
 文档：[贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [变更记录](CHANGELOG.md) · [接口契约](#接口契约)
 
-[![CI](https://github.com/GooHvLiu/Setp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GooHvLiu/Setp/actions/workflows/ci.yml)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%3E%3D20.19-339933)](package.json)
+[![CI](https://github.com/GuohvLiu/Setp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GuohvLiu/Setp/actions/workflows/ci.yml)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%3E%3D20.19-339933)](package.json)
 
 ## 使用模板
 

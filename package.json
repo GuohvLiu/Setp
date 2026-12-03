@@ -6,11 +6,11 @@
   "main": "dist/app.js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GooHvLiu/Setp.git"
+    "url": "git+https://github.com/GuohvLiu/Setp.git"
   },
-  "homepage": "https://github.com/GooHvLiu/Setp#readme",
+  "homepage": "https://github.com/GuohvLiu/Setp#readme",
   "bugs": {
-    "url": "https://github.com/GooHvLiu/Setp/issues"
+    "url": "https://github.com/GuohvLiu/Setp/issues"
   },
   "scripts": {
     "tsoa": "tsoa spec-and-routes",
