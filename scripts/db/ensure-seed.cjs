@@ -29,7 +29,7 @@ function normalizeSqliteUrl(url) {
   return `file:${path.resolve(ROOT, filePath).replace(/\\/g, "/")}`;
 }
 
-/** 解析 MySQL 连接串（与 src/config/db.config.ts 保持同一口径） */
+/** 解析 MySQL 连接串（与 src/config/mysqlUrl.ts 保持同一口径） */
 function parseMysqlUrl(url) {
   let parsed;
   try {
@@ -44,12 +44,23 @@ function parseMysqlUrl(url) {
   if (!parsed.hostname || !database) {
     throw new Error("DATABASE_URL 缺少 host 或 database");
   }
+
+  const accept = (parsed.searchParams.get("sslaccept") || "").toLowerCase();
+  const mode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
+  let ssl;
+  if (accept === "strict" || mode === "verify-full" || mode === "verify-ca") {
+    ssl = { rejectUnauthorized: true };
+  } else if (accept === "accept" || mode === "require" || mode === "preferred") {
+    ssl = { rejectUnauthorized: false };
+  }
+
   return {
     host: parsed.hostname,
     port: parsed.port ? Number(parsed.port) : 3306,
     user: decodeURIComponent(parsed.username),
     password: decodeURIComponent(parsed.password),
     database,
+    ...(ssl ? { ssl } : {}),
   };
 }
 

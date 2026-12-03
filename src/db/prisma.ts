@@ -34,6 +34,7 @@ function createPrismaClient(): PrismaClient {
       password: dbConfig.mysql.password,
       database: dbConfig.mysql.database,
       connectionLimit: dbConfig.poolSize,
+      ...(dbConfig.mysql.ssl ? { ssl: dbConfig.mysql.ssl } : {}),
     });
     return new PrismaClient({ adapter });
   }

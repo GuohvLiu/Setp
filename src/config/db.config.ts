@@ -16,18 +16,13 @@
 
 import env from "./env.schema";
 import { normalizeDatabaseUrl } from "./databaseUrl";
+import { parseMysqlUrl, type MysqlConfig } from "./mysqlUrl";
+
+export { parseMysqlUrl };
+export type { MysqlConfig };
 
 /** 数据库类型枚举 */
 export type DbType = "mysql" | "sqlite";
-
-/** MySQL 连接配置 */
-export interface MysqlConfig {
-  host: string;
-  port: number;
-  user: string;
-  password: string;
-  database: string;
-}
 
 /** 数据库总配置 */
 export interface DbConfig {
@@ -39,33 +34,6 @@ export interface DbConfig {
   poolSize: number;
   /** MySQL 配置（仅 type=mysql 时使用） */
   mysql: MysqlConfig;
-}
-
-/** 从连接串解析 MySQL 各字段；错误信息不拼接完整 URL，避免泄露密码 */
-export function parseMysqlUrl(rawUrl: string): MysqlConfig {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new Error("DATABASE_URL 不是合法的 MySQL 连接串");
-  }
-
-  if (parsed.protocol !== "mysql:" && parsed.protocol !== "mariadb:") {
-    throw new Error("DATABASE_URL 协议必须是 mysql:// 或 mariadb://");
-  }
-
-  const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
-  if (!parsed.hostname || !database) {
-    throw new Error("DATABASE_URL 缺少 host 或 database");
-  }
-
-  return {
-    host: parsed.hostname,
-    port: parsed.port ? Number(parsed.port) : 3306,
-    user: decodeURIComponent(parsed.username),
-    password: decodeURIComponent(parsed.password),
-    database,
-  };
 }
 
 /** 当前数据库类型（默认 sqlite，开箱即用） */
