@@ -16,6 +16,7 @@ worker/.dev.vars
 # 生成物（由 tsoa / prisma 生成，不随源码提交）
 src/routes/routes.ts
 src/swagger/swagger.json
+worker/assets/swagger.json
 prisma/schema.mysql.prisma
 
 # 契约快照（openapi/manual 由 check 校验，必须提交；error-codes 仅导出产物，按需生成）

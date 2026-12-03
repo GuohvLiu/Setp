@@ -1,0 +1,29 @@
+{
+  "entryFile": "app.ts",
+  "noImplicitAdditionalProperties": "throw-on-extras",
+  "controllerPathGlobs": [
+    "src/modules/user/user.controller.ts",
+    "src/modules/role/role.controller.ts",
+    "src/modules/menu/menu.controller.ts",
+    "src/modules/dict/dict.controller.ts",
+    "src/modules/config/config.controller.ts",
+    "src/modules/dashboard/dashboard.controller.ts",
+    "src/modules/notification/notification.controller.ts"
+  ],
+  "spec": {
+    "outputDirectory": "worker/assets",
+    "specVersion": 3,
+    "info": {
+      "title": "setp-edge-mocks",
+      "version": "0.8.7",
+      "description": "Setp Worker mocks environment - read-only core API subset"
+    },
+    "securityDefinitions": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@
     "start:prod": "node dist/app.js",
     "worker:generate": "node scripts/edge/sync-worker-schema.cjs && prisma generate --schema worker/.generated/schema.prisma",
     "worker:check": "npm run worker:generate && tsc -p worker/tsconfig.json",
+    "worker:openapi": "tsoa spec -c tsoa.edge.json --json",
     "worker:build": "npm run worker:generate && wrangler deploy --dry-run --config worker/wrangler.toml --outfile dist-worker/index.js",
     "worker:dev": "npm run worker:generate && wrangler dev --config worker/wrangler.toml",
     "worker:deploy": "npm run worker:generate && wrangler deploy --config worker/wrangler.toml",

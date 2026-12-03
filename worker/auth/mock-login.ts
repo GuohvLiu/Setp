@@ -303,3 +303,5 @@ export function captcha() {
     devCode: "1234",
   };
 }
+
+export { requireAccess as requireEdgeAccess };
