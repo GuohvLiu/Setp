@@ -37,6 +37,7 @@ import {
 } from "../src/constants/password";
 import { CONFIG_REGISTRY, getEnvFallback } from "../src/config/config.registry";
 import { normalizeDatabaseUrl } from "../src/config/databaseUrl";
+import { parseMysqlUrl } from "../src/config/mysqlUrl";
 import { sealSecret } from "../src/utils/secretBox";
 
 // 加载 .env（seed 脚本独立运行，需要自行加载环境变量）
@@ -45,13 +46,6 @@ dotenvExpand.expand(dotenv.config({ path: path.resolve(process.cwd(), ".env") })
 // Prisma 6.17：按 DB_TYPE 选择 Driver Adapter 创建客户端
 const dbType = (process.env.DB_TYPE || "sqlite") as "mysql" | "sqlite";
 const databaseUrl = normalizeDatabaseUrl(process.env.DATABASE_URL || "file:./data/app.db", dbType);
-
-// 从连接串解析 MySQL 各字段（seed 独立运行，不依赖 src/config）
-function parseMysqlUrl(url: string) {
-  const m = url.match(/^mysql:\/\/([^:]+):([^@]+)@([^:]+):(\d+)\/(.+)$/);
-  if (!m) throw new Error(`DATABASE_URL 不是合法的 MySQL 连接串: ${url}`);
-  return { user: m[1], password: m[2], host: m[3], port: Number(m[4]), database: m[5] };
-}
 
 const adapter =
   dbType === "mysql"
@@ -63,7 +57,8 @@ const adapter =
           user: mysql.user,
           password: mysql.password,
           database: mysql.database,
-          connectionLimit: 10
+          connectionLimit: 10,
+          ...(mysql.ssl ? { ssl: mysql.ssl } : {})
         });
       })()
     : new PrismaBetterSQLite3({ url: databaseUrl });

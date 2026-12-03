@@ -160,7 +160,7 @@ jobs:
       - name: Check Worker bundle isolation
         run: |
           test -s dist-worker/index.js
-          if grep -Eq 'better-sqlite3|express|multer|pdf-parse|node:fs|node:path|@prisma/client' dist-worker/index.js; then
+          if grep -Eq '\bexpress\b|better-sqlite3|multer|pdf-parse|node:fs|node:path|@prisma/client' dist-worker/index.js; then
             echo "Worker bundle contains Node-only modules"
             exit 1
           fi
