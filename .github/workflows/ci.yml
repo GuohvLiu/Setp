@@ -136,6 +136,35 @@ jobs:
             kill "$(cat server.pid)" || true
           fi
           cat server.log || true
+  worker:
+    name: worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check Worker
+        run: npm run worker:check
+
+      - name: Build Worker
+        run: npm run worker:build
+
+      - name: Check Worker bundle isolation
+        run: |
+          test -s dist-worker/index.js
+          if grep -Eq 'better-sqlite3|express|multer|pdf-parse|node:fs|node:path|@prisma/client' dist-worker/index.js; then
+            echo "Worker bundle contains Node-only modules"
+            exit 1
+          fi
+
   compat:
     name: compat (node ${{ matrix.node }})
     runs-on: ubuntu-latest
