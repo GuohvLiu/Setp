@@ -1,3 +1,9 @@
 # 本地 Worker 测试库连接串示例。
 # 复制为 worker/.dev.vars 后填写，该文件已被 git 忽略。
-DATABASE_URL="mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict"
+DATABASE_URL=mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict
+
+# 与 Node 侧 JWT_SECRET 保持一致；测试环境可用独立值，但必须足够长。
+JWT_SECRET="replace-with-at-least-32-characters"
+JWT_EXPIRES_IN="15m"
+JWT_REFRESH_EXPIRES_IN="7d"
+EDGE_ALLOW_SUPER="true"

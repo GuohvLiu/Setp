@@ -26,7 +26,7 @@
 - `RUNMODE=node`：正式 Node 服务，加载现有 Express 应用、Prisma 和全部业务模块。
 - `RUNMODE=mocks`：仅供 `worker/` 目录下的边缘测试 Worker 使用；`node dist/app.js` 会直接拒绝启动，避免测试模式误入正式服务。
 
-Worker 只支持 MySQL，不把 SQLite 放进 Workers。当前提供 `/live`、`/ready` 两个探针：`/live` 不碰数据库，`/ready` 通过 TiDB Cloud 适配器执行 `SELECT 1`，未配置 `DATABASE_URL` 时返回 `503 DATABASE_NOT_CONFIGURED`。Worker 不加载业务路由，也不作为正式后端部署。
+Worker 只支持 MySQL，不把 SQLite 放进 Workers。当前提供 `/live`、`/ready` 两个探针，以及固定测试账号的登录、profile、refresh、logout；`/live` 不碰数据库，`/ready` 通过 TiDB Cloud 适配器执行 `SELECT 1`，未配置 `DATABASE_URL` 时返回 `503 DATABASE_NOT_CONFIGURED`。业务路由仍只由 Node 正式服务提供，Worker 不是正式后端。
 
 Worker 使用独立的 Prisma schema 产物，生成在 `worker/.generated/`，不会覆盖 Node 侧正在使用的 Prisma Client。模型仍然只维护 `prisma/schema.prisma` 一份。
 
@@ -46,14 +46,32 @@ npm run worker:dev -- --port 8787
 DATABASE_URL="mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict"
 ```
 
-部署前写入 Cloudflare secret，不要把连接串放进 `wrangler.toml`：
+部署前写入 Cloudflare secret，不要把连接串和密钥放进 `wrangler.toml`：
 
 ```bash
 npx wrangler secret put DATABASE_URL --config worker/wrangler.toml
+npx wrangler secret put JWT_SECRET --config worker/wrangler.toml
 npm run worker:deploy
 ```
 
 数据库迁移和 seed 仍在本地或 CI 用 Node/TCP 执行，Worker 运行时不跑迁移。
+
+### 边缘测试账号（仅 RUNMODE=mocks）
+
+Worker 的认证闭环只认下面两个固定账号，账号落在独立测试库 `setp_edge`，不进入 Node 正式 seed。首次使用或重建测试库后执行：
+
+```bash
+node scripts/edge/seed-edge-users.cjs
+```
+
+| 用户名 | 密码 | 角色 | 权限 |
+| --- | --- | --- | --- |
+| `edgeAdmin` | `EdgeAdmin@2026` | `admin` | 28 项 |
+| `edgeSuperAdmin` | `EdgeSuper@2026` | `superAdmin` | 65 项 |
+
+`edgeSuperAdmin` 额外受 `EDGE_ALLOW_SUPER` 控制，`worker/wrangler.toml` 默认已设为 `true`；把它改成 `false` 后，超级测试账号会被拒绝登录。`/api/v1/auth/login` 只校验账号和密码，不校验图形验证码；`/api/v1/captcha` 返回固定验证码 `1234`，供前端联调。
+
+这两个账号只用于 `setp_edge` 测试库，不要复用正式环境的管理员密码，也不要把测试库指向正式数据。
 
 ## 快速开始
 
