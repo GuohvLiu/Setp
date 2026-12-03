@@ -16,7 +16,7 @@ let cachedUrl = "";
  * Worker 侧只认环境变量里的连接串。
  * 没有连接串时不构造 Prisma，避免把错误配置带到模块初始化阶段。
  */
-function getClient(env: EdgeDatabaseEnv): PrismaClient | null {
+export function getEdgeClient(env: EdgeDatabaseEnv): PrismaClient | null {
   const url = env.DATABASE_URL?.trim() ?? "";
   if (!url) return null;
 
@@ -32,7 +32,7 @@ function getClient(env: EdgeDatabaseEnv): PrismaClient | null {
 
 export async function probeEdgeDatabase(env: EdgeDatabaseEnv): Promise<EdgeDatabaseProbe> {
   const startedAt = Date.now();
-  const client = getClient(env);
+  const client = getEdgeClient(env);
 
   if (!client) {
     return { ok: false, reason: "not_configured", durationMs: Date.now() - startedAt };

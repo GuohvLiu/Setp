@@ -1,31 +1,17 @@
 /**
- * Setp 边缘测试 Worker
+ * Setp 边缘测试 Worker。
  *
- * 这一版提供存活探针和 MySQL 就绪探针，用来确认 Worker 能独立构建、运行，
- * 并通过 TiDB Cloud 访问独立测试库；不加载业务路由，也不参与正式 Node 服务。
+ * RUNMODE=mocks 时只提供探针和一套固定测试账号的认证闭环；
+ * 正式 Node 服务不加载这些路由，原有 Express 逻辑保持不变。
  */
 
 import { probeEdgeDatabase } from "./db/prisma";
-
-type Env = {
-  RUNMODE?: string;
-  DATABASE_URL?: string;
-};
-
-const JSON_HEADERS = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store",
-};
-
-function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: JSON_HEADERS,
-  });
-}
+import type { EdgeEnv } from "./env";
+import { AuthError, captcha, login, logout, profile, refresh } from "./auth/mock-login";
+import { fail, json, ok, preflight } from "./http";
 
 const worker = {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: EdgeEnv): Promise<Response> {
     if (env.RUNMODE !== "mocks") {
       return json(503, {
         status: "fail",
@@ -34,55 +20,72 @@ const worker = {
       });
     }
 
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return json(405, {
-        status: "fail",
-        code: "METHOD_NOT_ALLOWED",
-        msg: "探针接口只接受 GET 或 HEAD",
-      });
-    }
+    if (request.method === "OPTIONS") return preflight();
 
     const { pathname } = new URL(request.url);
+    const route = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
-    if (pathname === "/live") {
-      return json(200, {
-        status: "ok",
-        mode: "mocks",
-        probe: "live",
-      });
-    }
+    try {
+      if (route === "/live" || route === "/ready") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        }
 
-    if (pathname === "/ready") {
-      const probe = await probeEdgeDatabase(env);
+        if (route === "/live") {
+          return ok({ status: "ok", mode: "mocks", probe: "live" });
+        }
 
-      if (!probe.ok) {
-        const notConfigured = probe.reason === "not_configured";
-        return json(503, {
-          status: "fail",
-          mode: "mocks",
-          probe: "ready",
-          scope: "mysql",
-          code: notConfigured ? "DATABASE_NOT_CONFIGURED" : "DATABASE_UNAVAILABLE",
-          msg: notConfigured ? "未配置 DATABASE_URL" : "测试库连接失败",
-          durationMs: probe.durationMs,
-        });
+        const probe = await probeEdgeDatabase(env);
+        if (!probe.ok) {
+          const notConfigured = probe.reason === "not_configured";
+          return json(503, {
+            status: "fail",
+            mode: "mocks",
+            probe: "ready",
+            scope: "mysql",
+            code: notConfigured ? "DATABASE_NOT_CONFIGURED" : "DATABASE_UNAVAILABLE",
+            msg: notConfigured ? "未配置 DATABASE_URL" : "测试库连接失败",
+            durationMs: probe.durationMs,
+          });
+        }
+
+        return ok({ status: "ok", mode: "mocks", probe: "ready", scope: "mysql", database: "ok", durationMs: probe.durationMs });
       }
 
-      return json(200, {
-        status: "ok",
-        mode: "mocks",
-        probe: "ready",
-        scope: "mysql",
-        database: "ok",
-        durationMs: probe.durationMs,
-      });
-    }
+      if (route === "/api/v1/captcha") {
+        if (request.method !== "GET" && request.method !== "HEAD") return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        return ok(captcha(), "CAPTCHA_GENERATED");
+      }
 
-    return json(404, {
-      status: "fail",
-      code: "NOT_FOUND",
-      msg: "接口不存在",
-    });
+      if (route === "/api/v1/auth/login") {
+        if (request.method !== "POST") return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        return ok(await login(request, env), "LOGIN_SUCCESS");
+      }
+
+      if (route === "/api/v1/auth/profile") {
+        if (request.method !== "POST") return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        return ok(await profile(request, env));
+      }
+
+      if (route === "/api/v1/auth/refresh") {
+        if (request.method !== "POST") return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        return ok(await refresh(request, env), "REFRESH_SUCCESS");
+      }
+
+      if (route === "/api/v1/auth/logout") {
+        if (request.method !== "POST") return fail(405, 10404, "METHOD_NOT_ALLOWED");
+        await logout(request, env);
+        return ok(null, "LOGOUT_SUCCESS");
+      }
+
+      return fail(404, 10404, "NOT_FOUND");
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return fail(error.status, error.code, error.msg, error.params);
+      }
+      console.error("[worker] unhandled request error", error);
+      return fail(500, 10500, "SYSTEM_ERROR");
+    }
   },
 };
 

@@ -1,5 +1,5 @@
 # Setp 边缘测试 Worker 的独立配置
-# 这里只放非敏感运行参数；数据库密码、JWT 密钥等后续通过 wrangler secret 注入。
+# 这里只放非敏感运行参数；数据库密码、JWT 密钥通过 wrangler secret 注入。
 
 name = "setp-edge-mocks"
 main = "index.ts"
@@ -8,3 +8,7 @@ workers_dev = true
 
 [vars]
 RUNMODE = "mocks"
+JWT_EXPIRES_IN = "15m"
+JWT_REFRESH_EXPIRES_IN = "7d"
+# 仅测试库使用：打开 edgeSuperAdmin 登录；正式 Node 服务不读取该值。
+EDGE_ALLOW_SUPER = "true"
