@@ -22,7 +22,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaBetterSQLite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
 import dotenvExpand from "dotenv-expand";
@@ -36,32 +36,35 @@ import {
   TEMPLATE_SUPER_ADMIN_PASSWORD
 } from "../src/constants/password";
 import { CONFIG_REGISTRY, getEnvFallback } from "../src/config/config.registry";
-import { normalizeDatabaseUrl } from "../src/config/databaseUrl";
-import { parseMysqlUrl } from "../src/config/mysqlUrl";
 import { sealSecret } from "../src/utils/secretBox";
 
 // 加载 .env（seed 脚本独立运行，需要自行加载环境变量）
 dotenvExpand.expand(dotenv.config({ path: path.resolve(process.cwd(), ".env") }));
 
-// Prisma 6.17：按 DB_TYPE 选择 Driver Adapter 创建客户端
+// Prisma 7 新架构：按 DB_TYPE 选择 Driver Adapter 创建客户端
 const dbType = (process.env.DB_TYPE || "sqlite") as "mysql" | "sqlite";
-const databaseUrl = normalizeDatabaseUrl(process.env.DATABASE_URL || "file:./data/app.db", dbType);
+
+// 从连接串解析 MySQL 各字段（seed 独立运行，不依赖 src/config）
+function parseMysqlUrl(url: string) {
+  const m = url.match(/^mysql:\/\/([^:]+):([^@]+)@([^:]+):(\d+)\/(.+)$/);
+  if (!m) throw new Error(`DATABASE_URL 不是合法的 MySQL 连接串: ${url}`);
+  return { user: m[1], password: m[2], host: m[3], port: Number(m[4]), database: m[5] };
+}
 
 const adapter =
   dbType === "mysql"
     ? (() => {
-        const mysql = parseMysqlUrl(databaseUrl);
+        const mysql = parseMysqlUrl(process.env.DATABASE_URL!);
         return new PrismaMariaDb({
           host: mysql.host,
           port: mysql.port,
           user: mysql.user,
           password: mysql.password,
           database: mysql.database,
-          connectionLimit: 10,
-          ...(mysql.ssl ? { ssl: mysql.ssl } : {})
+          connectionLimit: 10
         });
       })()
-    : new PrismaBetterSQLite3({ url: databaseUrl });
+    : new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
 /** RBAC：内置角色定义（code 来自 constants/role.ts 的 ROLE 常量） */
@@ -374,7 +377,7 @@ const BUILTIN_MENUS: BuiltinMenu[] = [
     parentMockId: 7,
     name: "menu.menu.about.githubPage",
     type: "MENU",
-    path: "https://github.com/GuohvLiu",
+    path: "https://github.com/goohv",
     component: "",
     icon: "",
     menu_group: "",

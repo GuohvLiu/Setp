@@ -33,15 +33,4 @@ describe("parseMysqlUrl", () => {
     expect(parsed.database).toBe("my db");
     expect(parsed.user).toBe("root");
   });
-
-  it("识别 TiDB 的 sslaccept 参数，库名不携带查询串", () => {
-    const parsed = parseMysqlUrl("mysql://user:pass@gateway.example.com:4000/setp_edge?sslaccept=strict");
-    expect(parsed.database).toBe("setp_edge");
-    expect(parsed.ssl).toEqual({ rejectUnauthorized: true });
-  });
-
-  it("没有 TLS 参数时不向驱动传入 ssl", () => {
-    const parsed = parseMysqlUrl("mysql://user:pass@db.local:3306/app");
-    expect(parsed.ssl).toBeUndefined();
-  });
 });

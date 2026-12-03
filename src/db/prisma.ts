@@ -2,10 +2,10 @@
  * ============================================================
  * Prisma 客户端单例（db/prisma.ts）
  * ------------------------------------------------------------
- * Prisma 6.17（Driver Adapters）：
+ * Prisma 7 新架构（Driver Adapters）：
  *   1. 根据 .env 的 DB_TYPE 选择数据库适配器：
  *      - mysql  → PrismaMariaDb（@prisma/adapter-mariadb）
- *      - sqlite → PrismaBetterSQLite3（@prisma/adapter-better-sqlite3）
+ *      - sqlite → PrismaBetterSqlite3（@prisma/adapter-better-sqlite3）
  *   2. 连接串来自 .env 的 DATABASE_URL（与 prisma.config.ts 同一来源）
  *   3. 导出统一 prisma 实例，业务代码只 import { prisma }
  *
@@ -20,7 +20,7 @@
 
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaBetterSQLite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import dbConfig from "../config/db.config";
 
 /** 根据 DB_TYPE 创建带对应 Driver Adapter 的 PrismaClient */
@@ -34,13 +34,12 @@ function createPrismaClient(): PrismaClient {
       password: dbConfig.mysql.password,
       database: dbConfig.mysql.database,
       connectionLimit: dbConfig.poolSize,
-      ...(dbConfig.mysql.ssl ? { ssl: dbConfig.mysql.ssl } : {}),
     });
     return new PrismaClient({ adapter });
   }
 
   // SQLite 专用适配器（连接串 file:./data/app.db）
-  const adapter = new PrismaBetterSQLite3({ url: dbConfig.url });
+  const adapter = new PrismaBetterSqlite3({ url: dbConfig.url });
   return new PrismaClient({ adapter });
 }
 

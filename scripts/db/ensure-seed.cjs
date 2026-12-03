@@ -16,20 +16,12 @@ const dotenv = require("dotenv");
 const dotenvExpand = require("dotenv-expand");
 const { PrismaClient } = require("@prisma/client");
 const { PrismaMariaDb } = require("@prisma/adapter-mariadb");
-const { PrismaBetterSQLite3 } = require("@prisma/adapter-better-sqlite3");
+const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
 
 const ROOT = path.resolve(__dirname, "../..");
 dotenvExpand.expand(dotenv.config({ path: path.join(ROOT, ".env") }));
 
-/** SQLite 相对路径统一按项目根目录解析，避免 CLI 与运行时指向不同文件 */
-function normalizeSqliteUrl(url) {
-  if (!url || !url.startsWith("file:")) return url;
-  const filePath = url.slice("file:".length);
-  if (path.isAbsolute(filePath)) return url;
-  return `file:${path.resolve(ROOT, filePath).replace(/\\/g, "/")}`;
-}
-
-/** 解析 MySQL 连接串（与 src/config/mysqlUrl.ts 保持同一口径） */
+/** 解析 MySQL 连接串（与 src/config/db.config.ts 保持同一口径） */
 function parseMysqlUrl(url) {
   let parsed;
   try {
@@ -44,34 +36,23 @@ function parseMysqlUrl(url) {
   if (!parsed.hostname || !database) {
     throw new Error("DATABASE_URL 缺少 host 或 database");
   }
-
-  const accept = (parsed.searchParams.get("sslaccept") || "").toLowerCase();
-  const mode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
-  let ssl;
-  if (accept === "strict" || mode === "verify-full" || mode === "verify-ca") {
-    ssl = { rejectUnauthorized: true };
-  } else if (accept === "accept" || mode === "require" || mode === "preferred") {
-    ssl = { rejectUnauthorized: false };
-  }
-
   return {
     host: parsed.hostname,
     port: parsed.port ? Number(parsed.port) : 3306,
     user: decodeURIComponent(parsed.username),
     password: decodeURIComponent(parsed.password),
     database,
-    ...(ssl ? { ssl } : {}),
   };
 }
 
 async function main() {
   const dbType = process.env.DB_TYPE === "mysql" ? "mysql" : "sqlite";
-  const url = normalizeSqliteUrl(process.env.DATABASE_URL || "file:./data/app.db");
+  const url = process.env.DATABASE_URL || "file:./data/app.db";
 
   const adapter =
     dbType === "mysql"
       ? new PrismaMariaDb(parseMysqlUrl(url))
-      : new PrismaBetterSQLite3({ url });
+      : new PrismaBetterSqlite3({ url });
 
   const prisma = new PrismaClient({ adapter });
   try {
@@ -86,7 +67,7 @@ async function main() {
     const distSeed = path.join(ROOT, "dist", "prisma", "seed.js");
     const tsxCli = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
     const command = require("fs").existsSync(distSeed)
-      ? [process.execPath, ["-r", "module-alias/register", distSeed]]
+      ? [process.execPath, [distSeed]]
       : [process.execPath, [tsxCli, "prisma/seed.ts"]];
     const result = spawnSync(command[0], command[1], {
       cwd: ROOT,

@@ -16,13 +16,6 @@ import "module-alias/register";
 import { createApp } from "@src/app";
 import { bootstrap } from "@src/bootstrap";
 
-const runMode = (process.env.RUNMODE ?? "node").trim().toLowerCase();
-
-if (runMode !== "node") {
-  console.error(`❌ Node 入口只支持 RUNMODE=node，当前为 ${runMode}`);
-  process.exit(1);
-}
-
 const app = createApp();
 
 bootstrap(app).catch((err) => {
