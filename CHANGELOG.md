@@ -11,7 +11,7 @@ Release that publishes the static API documentation and clears the production au
 
 ### Added
 
-- Static Swagger UI under `docs/`, served by GitHub Pages at `https://goohvliu.github.io/Setp/`, with `Try it out` disabled and the OpenAPI snapshot loaded from `docs/api/openapi.json`.
+- Static Swagger UI under `docs/`, served by GitHub Pages at `https://guohvliu.github.io/Setp/`, with `Try it out` disabled and the OpenAPI snapshot loaded from `docs/api/openapi.json`.
 - `docs/.nojekyll` so the Pages build serves the static assets directly.
 
 ### Changed
