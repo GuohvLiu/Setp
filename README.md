@@ -136,6 +136,13 @@ Setp 后端匹配 V3TM 前端，数据库内字段采用国际化配置字段，
 
 CI 配置见 `.github/workflows/ci.yml`，运行结果以 Actions 记录为准。
 
+### 仓库设置
+
+- 两个工作流：`ci.yml` 跑 sqlite / MySQL 8.0 / MariaDB 10.6 三套库的测试、HTTP 冒烟与 Docker 镜像启动；`codeql.yml` 做静态扫描，按时上传 SARIF。
+- 都不需要 Secret。CI 里的数据库口令、JWT 密钥全是临时值，写在 workflow 里，只在那台 runner 上有效。
+- `codeql.yml` 声明了 `security-events: write`。如果仓库 Settings → Actions → General 的 Workflow permissions 被设成只读，这一步仍会被拒，需要放开，或者去 Settings → Code security 里确认 Code scanning 没关。
+- 这个模板本身不上 Cloudflare：运行时要 Node 进程与 MySQL，走 Docker 或自己的服务器。`ci.yml` 里的 `docker` job 就是给上线前做镜像验证用的，镜像起来后打 `/ready`，再查一次数据库漂移。
+
 ## 已知限制
 
 - Docker Compose 的使用方式见“快速开始”；CI 包含独立的 Docker 镜像构建、容器启动、`/ready` 与 `db:drift` job，实际结果以 Actions 运行记录为准。
